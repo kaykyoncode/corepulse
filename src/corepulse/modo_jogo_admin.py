@@ -234,11 +234,11 @@ def instalar_tarefa() -> bool:
     def q(s: str) -> str:                                           # texto entre aspas simples no PowerShell
         return s.replace("'", "''")
 
-    script = os.path.join(config.RAIZ, "corepulse.pyw")
+    exe, args = config.comando_exec("--modo-jogo-admin")
     ps = (
         "$ErrorActionPreference='Stop';"
-        f"$a=New-ScheduledTaskAction -Execute '{q(config._pythonw())}' "
-        f"-Argument '\"{q(script)}\" --modo-jogo-admin' -WorkingDirectory '{q(config.RAIZ)}';"
+        f"$a=New-ScheduledTaskAction -Execute '{q(exe)}' "
+        f"-Argument '{q(args)}' -WorkingDirectory '{q(config.RAIZ)}';"
         f"$p=New-ScheduledTaskPrincipal -UserId '{q(psutil.Process().username())}' -LogonType Interactive "
         "-RunLevel Highest;"
         "$s=New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries "

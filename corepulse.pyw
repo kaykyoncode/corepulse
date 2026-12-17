@@ -3,9 +3,10 @@
 import os
 import sys
 
-RAIZ = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(RAIZ, ".libs"))
-sys.path.insert(0, os.path.join(RAIZ, "src"))
+if not getattr(sys, "frozen", False):
+    RAIZ = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, os.path.join(RAIZ, ".libs"))
+    sys.path.insert(0, os.path.join(RAIZ, "src"))
 
 from corepulse.app import main  # noqa: E402
 

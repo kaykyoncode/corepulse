@@ -235,7 +235,7 @@ def main() -> int:
         if janela._hwnd and not winapi.janela_viva(janela._hwnd):
             import subprocess
             bandeja.hide()
-            subprocess.Popen([sys.executable, os.path.join(config.RAIZ, "corepulse.pyw"), "--aguardar"],
+            subprocess.Popen(config.argv_exec("--aguardar"),
                              creationflags=0x08000008)
             app.quit()
             return True

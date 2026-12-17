@@ -7,7 +7,13 @@ import os
 import subprocess
 import sys
 
-RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+def congelado() -> bool:
+    return bool(getattr(sys, "frozen", False))
+
+
+RAIZ = (os.path.dirname(os.path.abspath(sys.executable))
+        if congelado()
+        else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 PASTA = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "CorePulse")
 ARQUIVO = os.path.join(PASTA, "config.json")
 LOG = os.path.join(PASTA, "erro.log")
@@ -108,18 +114,35 @@ def _pythonw() -> str:
     return exe
 
 
-def criar_atalho(destino: str) -> None:
+def argv_exec(*args: str) -> list[str]:
+    if congelado():
+        return [os.path.abspath(sys.executable), *args]
+    return [_pythonw(), os.path.join(RAIZ, "corepulse.pyw"), *args]
+
+
+def comando_exec(*args: str) -> tuple[str, str]:
+    if congelado():
+        return os.path.abspath(sys.executable), " ".join(args)
     script = os.path.join(RAIZ, "corepulse.pyw")
+    extra = (" " + " ".join(args)) if args else ""
+    return _pythonw(), f'"{script}"{extra}'
+
+
+def criar_atalho(destino: str) -> None:
+    def q(s: str) -> str:
+        return s.replace("'", "''")
+
+    exe, args = comando_exec()
     tema = str(Config().get("tema", "padrao"))
     ico = os.path.join(RAIZ, "assets", f"icone-{tema}.ico")
     if not os.path.exists(ico):
         ico = os.path.join(RAIZ, "assets", "icone.ico")
     ps = (
         "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{lnk}');"
-        "$s.TargetPath='{exe}';$s.Arguments='\"{script}\"';$s.WorkingDirectory='{raiz}';"
+        "$s.TargetPath='{exe}';$s.Arguments='{args}';$s.WorkingDirectory='{raiz}';"
         "$s.IconLocation='{ico}';$s.Description='CorePulse (widget de recursos)';"
         "$s.WindowStyle=7;$s.Save()"
-    ).format(lnk=destino, exe=_pythonw(), script=script, raiz=RAIZ, ico=ico)
+    ).format(lnk=q(destino), exe=q(exe), args=q(args), raiz=q(RAIZ), ico=q(ico))
     subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
                    creationflags=0x08000000, check=False, timeout=30)
 

@@ -8,6 +8,7 @@ A parte que exige administrador (serviços, memória em espera) fica em modo_jog
 from __future__ import annotations
 
 import glob
+import html
 import json
 import os
 import re
@@ -51,7 +52,7 @@ MANTER = re.compile(r"(?<![a-z0-9])(" + "|".join([
     "kaspersky", "avp", "avpui", "ksde", "windows defender", "msmpeng",
     "vgtray", "vanguard", "easyanticheat", "battleye", "faceit", "anticheat", "anti-cheat", "nprotect",
     "xigncode", "gameinput", "xboxservice", "gamebar", "gamingservices",
-    "translucenttb", "esconder",
+    "translucenttb", "esconder", "corepulse",
 ]) + ")")
 
 # Launchers de jogos: aparecem na lista desmarcados (dá para fechar, mas por padrão ficam).
@@ -595,10 +596,27 @@ def restaurar_registro(antes: dict) -> None:
 
 # --------------------------------------------------------------------------- parte de administrador
 
+def _tarefa_bate_xml(xml: str, exe: str, args: str) -> bool:
+    m_cmd = re.search(r"<Command>(.*?)</Command>", xml, re.I | re.S)
+    if not m_cmd:
+        return False
+    m_args = re.search(r"<Arguments>(.*?)</Arguments>", xml, re.I | re.S)
+    cmd_xml = html.unescape(m_cmd.group(1)).strip().strip('"')
+    args_xml = html.unescape(m_args.group(1)).strip() if m_args else ""
+    return (os.path.normcase(os.path.abspath(cmd_xml)) == os.path.normcase(os.path.abspath(exe))
+            and args_xml.lower() == args.strip().lower())
+
+
 def _tarefa_existe() -> bool:
     try:
-        return subprocess.run(["schtasks", "/Query", "/TN", TAREFA], capture_output=True, timeout=15,
-                              creationflags=SEM_JANELA).returncode == 0
+        r = subprocess.run(["schtasks", "/Query", "/TN", TAREFA, "/XML"], capture_output=True, timeout=15,
+                           creationflags=SEM_JANELA)
+        if r.returncode != 0:
+            return False
+        bruto = r.stdout
+        xml = bruto.decode("utf-16", "ignore") if b"\x00" in bruto[:64] else bruto.decode("utf-8", "ignore")
+        exe, args = config.comando_exec("--modo-jogo-admin")
+        return _tarefa_bate_xml(xml, exe, args)
     except (OSError, subprocess.SubprocessError):
         return False
 
@@ -624,9 +642,8 @@ def pedir_admin(acao: str, **dados) -> dict | None:
                                            creationflags=SEM_JANELA).returncode == 0:
         pass
     else:
-        script = os.path.join(config.RAIZ, "corepulse.pyw")
-        handle = winapi.executar_como_admin(config._pythonw(), f'"{script}" --modo-jogo-admin --instalar-tarefa',
-                                            config.RAIZ)
+        exe, args = config.comando_exec("--modo-jogo-admin", "--instalar-tarefa")
+        handle = winapi.executar_como_admin(exe, args, config.RAIZ)
         if handle is None:
             return None
 

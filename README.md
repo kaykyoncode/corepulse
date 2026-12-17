@@ -74,6 +74,18 @@ Não há mais temas de cores; o campo `"tema"` do `config.json` só escolhe a ar
 
 ## Instalação
 
+### Instalador para Windows x64 (sem precisar de Python)
+
+Baixe **[CorePulse-Instalador-Windows-x64.exe](https://github.com/kaykyoncode/corepulse/releases/latest)** nas [Releases](https://github.com/kaykyoncode/corepulse/releases). O instalador instala o aplicativo autocontido em `%LOCALAPPDATA%\Programs\CorePulse`, cria o atalho no Menu Iniciar e ativa a inicialização com o Windows (opcional).
+
+Para gerar o instalador a partir do código-fonte (requer Python 3.12+ e Inno Setup 6):
+
+```powershell
+powershell.exe -NoProfile -File .\ferramentas\empacotar.ps1
+```
+
+### A partir do código-fonte
+
 Requisitos: **Windows 11**, **Python 3.12+** (com `pythonw.exe`). Placa NVIDIA é opcional (sem ela, o bloco de GPU some).
 
 ```powershell

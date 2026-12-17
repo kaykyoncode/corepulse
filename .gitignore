@@ -4,3 +4,7 @@ __pycache__/
 *.log
 .vscode/
 assets/gerados/
+build/
+dist/
+*.spec
+*.exe
